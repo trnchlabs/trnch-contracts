@@ -88,6 +88,7 @@ fees): `test/TrnchLspEdgeCases.t.sol`.
 ### Audits
 
 - Internal reviews, multi-pass: two independent passes following the Pashov Audit Group x-ray method and one pass
-  following the z0r0z method, in two rounds. Final status: no open finding of Medium severity or above. Accepted
-  residual risks are listed above as trust assumptions.
-- External audit: HEY Research, in progress.
+  following the z0r0z method. Status: no open finding of Medium severity or above. Accepted residual risks are
+  listed above as trust assumptions.
+- External audit: HEY Research, in progress. Rollout: testnet first, monitored continuously for several days, then
+  a new review before a mainnet beta.

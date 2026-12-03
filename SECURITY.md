@@ -32,7 +32,7 @@ burned only by `TrnchLsp`. Status: not deployed.
 | Role | Who | Powers |
 |------|-----|--------|
 | Owner | a Safe multisig, `Ownable2Step`, renounce disabled | admin functions below |
-| Anyone | any account or keeper | `createSeries`, `mint`, `recombine`, `settle`, `settleFallback`, `settleNeutral`, `redeem`, `applyFees`, `sweepFees` |
+| Anyone | any account or keeper | `createSeries`, `mint`, `recombine`, `settle`, `settleFallback`, `settleNeutral`, `redeem`, `redeemFor` / `redeemForMany` (keeper payout to accounts without code, see below), `applyFees`, `sweepFees` |
 | `TrnchLsp` | the deploying contract | the only minter and burner of its side tokens |
 
 ### What the Safe can do
@@ -51,7 +51,7 @@ burned only by `TrnchLsp`. Status: not deployed.
 
 - Move collateral: no owner path transfers USDG; fees go only to the fee recipient through `sweepFees`.
 - Change a created series (range, fees, feed, times) or a settlement.
-- Block `recombine`, `settle`, `settleFallback`, `settleNeutral`, `redeem` or token transfers (the pause covers only
+- Block `recombine`, `settle`, `settleFallback`, `settleNeutral`, `redeem`, `redeemFor` or token transfers (the pause covers only
   `createSeries` and `mint`).
 - Upgrade the contracts: no proxy, no `delegatecall`, no payable function.
 
@@ -69,6 +69,28 @@ burned only by `TrnchLsp`. Status: not deployed.
 - Bounds: fee cap 1 %, band 1 % to 90 %, at most 200 rounds per window, per-transaction and per-market deposit caps.
 - Timing: series creation from start + 30 min to expiry - 27 h, mint until expiry - 2 h, fees applied by the next
   `createSeries` once executable, so the fees of a series do not depend on who creates it.
+
+### Automatic payout (`redeemFor`)
+
+After settlement anyone can call `redeemFor(seriesId, holder)` or `redeemForMany(seriesId, holders)` (at most 200
+holders): the contract burns all the Long and Short of `holder` and pays the net USDG to `holder`, never to the caller.
+Same checks, rounding (floored), settlement fee, collateral bound, `nonReentrant` and `SafeERC20` as `redeem`; same
+code path (`_redeemFrom`). The caller chooses no amount and no recipient, so it can neither redirect funds nor split a
+balance to cost the holder rounding. Works on cancelled series (0.5 / 0.5, no fee), reverts before settlement, not
+pausable. The keeper path emits the existing `Redeemed(seriesId, holder, holder, ...)`, so indexers watch one event.
+
+- Only accounts without code (`holder.code.length == 0`). A contract (AMM pair or pool, vault such as a v4 or
+  Balancer-style singleton, lending market, ERC-4626, escrow, smart wallet) could be harmed by a forced conversion of
+  tokens it accounts for by balance, so `redeemFor` reverts with `HolderHasCode` for it and `redeemForMany` skips it.
+  Contracts and smart or EIP-7702 wallets (they have code) redeem themselves with `redeem`.
+- `redeemForMany` also skips holders with no tokens (zero address, duplicates, already redeemed). Measured cost:
+  about 43 k gas per holder holding both sides (8.7 M for 200).
+- Race with the holder: if the holder calls `redeem(..., receiver)` first, the receiver it chose gets the funds and a
+  later keeper call finds nothing to redeem; if the keeper goes first, the funds go to the holder address. In both cases
+  the funds go to an address the holder controls.
+- Frozen USDG: if the issuer refuses a transfer to a holder, `redeemForMany` reverts as a whole (no try/catch, so
+  accounting stays exact; nothing is burned or paid). The keeper simulates the batch, drops the failing holder and
+  retries, or uses single `redeemFor` calls.
 
 ### Trust assumptions and accepted residual risks
 
@@ -96,6 +118,8 @@ fee proposals and sweeps:
 - Before settlement, Long supply == Short supply == collateral; after, what remains to pay fits in the collateral and
   `longPayout` matches `payoutAt(settlePrice)`.
 - No actor withdraws more USDG than it deposited.
+- `redeemFor` / `redeemForMany`: no caller other than the holder ever receives USDG from them, and they never touch the
+  tokens of a holder with code.
 - No mint after `mintClose` or while a cancellation is pending; no cancellation outside its window.
 - Settlement independent of the caller; a round of another phase never settles at a different price.
 - The zero-round fallback is refused while the feed answers; fees are applied only within their window and stay <= 1 %.

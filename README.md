@@ -34,7 +34,7 @@ forge test
   - `TrnchTiaAnchor`: [`0x6197151D178F35b9E5538A09df245EC7cC816692`](https://robinhoodchain.blockscout.com/address/0x6197151d178f35b9e5538a09df245ec7cc816692) (can only anchor a day that has already ended)
 - `TrnchTiaAnchor`, `TrnchHeatAnchor`, `TrnchExclusionRegistry`: no funds, no payable function, no upgrade.
 
-Security model, trust assumptions and audits of `TrnchLsp`: [SECURITY.md](SECURITY.md).
+Security model, trust assumptions and reviews of `TrnchLsp`, and the HEY Research Lab security review of the three deployed contracts: [SECURITY.md](SECURITY.md).
 
 Report a vulnerability: see [trnch.fun/security](https://trnch.fun/security).
 

@@ -2,6 +2,24 @@
 
 Report a vulnerability: see [trnch.fun/security](https://trnch.fun/security).
 
+## TrnchExclusionRegistry, TrnchHeatAnchor, TrnchTiaAnchor
+
+Security review by [HEY Research Lab](https://heyresearch.xyz) ([GitHub](https://github.com/hey-research-lab),
+[X](https://x.com/HeyResearch)), free and independent, at commit `883ccfc5`, 2 Dec 2026:
+[reviews/2026-12-02-hey-research-lab.md](reviews/2026-12-02-hey-research-lab.md), published as received. It is a security
+review, not an audit. Result: no Critical, High or Medium finding, three Low, nine Info; the deployed bytecode matches this
+repository byte for byte.
+
+Changed since the review:
+
+- I-5: README addresses in EIP-55 form and each publisher key described (commit `0303dab`).
+- L-2, fix 1: trnch.fun/tia shows the on-chain anchoring time of each day, read from the block of its `Anchored` event.
+- The gas of the three publisher keys is watched, with an alert before a key runs dry (I-3).
+
+For the next version of these contracts, which have no upgrade path: owner pause and daily caps on the registry, owner
+revoke and a never-flag list (L-1); `anchoredAt` stored per TIA day and a maximum age (L-2); an owner `dispute` mark on
+anchor entries (L-3); `lastWriteAt` (I-3); leaf count bound to the Heat root (I-2).
+
 ## TrnchLsp
 
 `TrnchLsp` is a Long Short Pair on stock prices, collateralised in USDG, on Robinhood Chain. For each scheduled slot of
@@ -85,10 +103,10 @@ fee proposals and sweeps:
 Unit and fuzz tests: `test/TrnchLsp.t.sol`. Edge cases (overlapping phases, nested proxies, gas limits, windows, caps,
 fees): `test/TrnchLspEdgeCases.t.sol`.
 
-### Audits
+### Reviews
 
 - Internal reviews, multi-pass: two independent passes following the Pashov Audit Group x-ray method and one pass
   following the z0r0z method. Status: no open finding of Medium severity or above. Accepted residual risks are
   listed above as trust assumptions.
-- External audit: HEY Research, in progress. Rollout: testnet first, monitored continuously for several days, then
+- External security review: HEY Research Lab, in progress. Rollout: testnet first, monitored continuously for several days, then
   a new review before a mainnet beta.
